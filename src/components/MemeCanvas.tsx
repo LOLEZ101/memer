@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+'use client';
+
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Image, Layer, Stage, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import useImage from 'use-image';
-import type { TextBlock } from '../types';
+import type { TextBlock } from '@/types';
 import { MAX_CANVAS_WIDTH, MAX_FONT_SIZE, MIN_FONT_SIZE } from '../types';
 import { ACCENT_COLOR } from '../theme';
 
@@ -16,6 +18,10 @@ type MemeCanvasProps = {
   onDeleteBlock: (id: string) => void;
   stageRef: React.RefObject<Konva.Stage | null>;
   onCanvasSize: (width: number, height: number) => void;
+};
+
+export type MemeCanvasHandle = {
+  commitEditor: () => void;
 };
 
 type TextEditorState = {
@@ -116,24 +122,30 @@ function DraggableText({
   );
 }
 
-export function MemeCanvas({
-  imageUrl,
-  textBlocks,
-  selectedId,
-  onSelectBlock,
-  onUpdateBlock,
-  onDeleteSelected,
-  onDeleteBlock,
-  stageRef,
-  onCanvasSize,
-}: MemeCanvasProps) {
+export const MemeCanvas = forwardRef<MemeCanvasHandle, MemeCanvasProps>(function MemeCanvas(
+  {
+    imageUrl,
+    textBlocks,
+    selectedId,
+    onSelectBlock,
+    onUpdateBlock,
+    onDeleteSelected,
+    onDeleteBlock,
+    stageRef,
+    onCanvasSize,
+  },
+  ref,
+) {
   const [image] = useImage(imageUrl ?? '', 'anonymous');
   const wrapperRef = useRef<HTMLDivElement>(null);
   const transformerRef = useRef<Konva.Transformer>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const skipCommitRef = useRef(false);
   const editorOpenedAtRef = useRef(0);
+  const editorStateRef = useRef<TextEditorState | null>(null);
   const [editorState, setEditorState] = useState<TextEditorState | null>(null);
+
+  editorStateRef.current = editorState;
 
   const dimensions = useMemo(() => {
     if (!image) {
@@ -209,19 +221,20 @@ export function MemeCanvas({
       return;
     }
 
-    setEditorState((current) => {
-      if (!current) return null;
+    const current = editorStateRef.current;
+    if (!current) return;
 
-      const trimmed = current.value.trim();
-      if (trimmed) {
-        onUpdateBlock(current.blockId, { content: current.value });
-      } else {
-        onDeleteBlock(current.blockId);
-      }
+    setEditorState(null);
 
-      return null;
-    });
+    const trimmed = current.value.trim();
+    if (trimmed) {
+      onUpdateBlock(current.blockId, { content: current.value });
+    } else {
+      onDeleteBlock(current.blockId);
+    }
   }, [onUpdateBlock, onDeleteBlock]);
+
+  useImperativeHandle(ref, () => ({ commitEditor }), [commitEditor]);
 
   const openEditor = useCallback(
     (block: TextBlock) => {
@@ -273,7 +286,8 @@ export function MemeCanvas({
     return (
       <div className="canvas-placeholder">
         <div className="canvas-placeholder-icon" aria-hidden="true">🖼</div>
-        <p>Upload an image to start</p>
+        <p>Pick a template from the left</p>
+        <span className="canvas-placeholder-hint">or upload your own image below</span>
       </div>
     );
   }
@@ -365,4 +379,4 @@ export function MemeCanvas({
       )}
     </div>
   );
-}
+});

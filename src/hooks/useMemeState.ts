@@ -1,6 +1,8 @@
+'use client';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TextBlock } from '../types';
-import { DEFAULT_FONT_SIZE, DEFAULT_TEXT_COLOR } from '../types';
+import type { TextBlock } from '@/types';
+import { DEFAULT_FONT_SIZE, DEFAULT_TEXT_COLOR } from '@/types';
 
 function createId(): string {
   return `text-${crypto.randomUUID()}`;
